@@ -3,6 +3,7 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import plotly.express as px
+import plotly.graph_objects as go
 import folium
 from streamlit_folium import st_folium
 from pathlib import Path
@@ -39,6 +40,12 @@ st.markdown("""
         color: #26C6DA;
     }
 
+    .intro-panel {
+        padding: 28px; border-radius: 18px;
+        background: linear-gradient(120deg, #073B45, #087E88);
+        color: white; margin-bottom: 20px;
+    }
+    .intro-panel h2, .intro-panel p { color: white; }
     div[data-baseweb="tab-list"] {
         gap: 15px;
     }
@@ -266,52 +273,84 @@ if anio == "2026":
 
 serie = datos[estacion]
 
-st.subheader(nombres.get(estacion, estacion))
+def indicadores_estacion():
+    st.subheader(nombres.get(estacion, estacion))
 
-st.caption(f"{inicio} a {fin} | PM2.5")
+    st.caption(f"{inicio} a {fin} | PM2.5")
 
-c1, c2, c3, c4, c5 = st.columns(5)
+    c1, c2, c3, c4, c5 = st.columns(5)
 
-c1.metric(
-    "Promedio (µg/m³)",
-    formato(serie.mean())
-)
-
-c2.metric(
-    "Máximo (µg/m³)",
-    formato(serie.max())
-)
-
-c3.metric(
-    "Mínimo (µg/m³)",
-    formato(serie.min())
-)
-
-c4.metric(
-    "Cobertura",
-    f"{serie.notna().mean()*100:.1f}%"
-)
-
-c5.metric(
-    "Mediciones válidas",
-    f"{serie.count():,}"
-)
-
-if serie.notna().mean()*100 < cobertura_minima:
-    st.warning(
-        "La estación seleccionada tiene una cobertura "
-        "inferior al umbral elegido."
+    c1.metric(
+        "Promedio (µg/m³)",
+        formato(serie.mean())
     )
 
+    c2.metric(
+        "Máximo (µg/m³)",
+        formato(serie.max())
+    )
 
-# pestaña del sashboard --------
+    c3.metric(
+        "Mínimo (µg/m³)",
+        formato(serie.min())
+    )
 
-tab1, tab2, tab3, tab4 = st.tabs([
-    "Mapa interactivo",
-    "Análisis temporal",
-    "Comparación de estaciones",
-    "Calidad de datos"
+    c4.metric(
+        "Cobertura",
+        f"{serie.notna().mean()*100:.1f}%"
+    )
+
+    c5.metric(
+        "Mediciones válidas",
+        f"{serie.count():,}"
+    )
+
+    if serie.notna().mean()*100 < cobertura_minima:
+        st.warning(
+            "La estación seleccionada tiene una cobertura "
+            "inferior al umbral elegido."
+        )
+
+tab0, tab1, tab2, tab3, tab4 = st.tabs([
+    "Inicio", "Mapa interactivo", "Análisis temporal",
+    "Comparación de estaciones", "Calidad de datos"
 ])
+
+with tab0:
+    st.markdown("""
+    <div class="intro-panel">
+      <h2>Explorando la calidad del aire</h2>
+      <p>Una mirada histórica y geográfica a las partículas PM2.5
+      en la Zona Metropolitana del Valle de México.</p>
+    </div>
+    """, unsafe_allow_html=True)
+    a, b, c = st.columns(3)
+    a.metric("Periodo disponible", f"{anios[0]}–{anios[-1]}")
+    b.metric("Archivos anuales", len(anios))
+    c.metric("Contaminante", "PM2.5")
+    st.subheader("Objetivo del proyecto")
+    st.write("Explorar la evolución temporal y la distribución espacial de PM2.5, identificar patrones y evaluar la disponibilidad de los registros de monitoreo atmosférico.")
+    st.subheader("¿Qué es PM2.5?")
+    st.write("Material particulado con diámetro aerodinámico de hasta 2.5 micrómetros. Su concentración se expresa en microgramos por metro cúbico (µg/m³).")
+    st.subheader("Contenido de la plataforma")
+    secciones = [
+        ("Mapa interactivo", "Localización de estaciones, concentraciones y disponibilidad de mediciones."),
+        ("Análisis temporal", "Series horarias, diarias y mensuales, medias móviles, histogramas, perfiles horarios y evolución histórica."),
+        ("Comparación de estaciones", "Comparación de promedios y distribuciones entre estaciones con cobertura suficiente."),
+        ("Calidad de datos", "Cobertura, registros faltantes, duplicados y consistencia histórica.")
+    ]
+    for i in range(0, len(secciones), 2):
+        cols = st.columns(2)
+        for col, (titulo, descripcion) in zip(cols, secciones[i:i+2]):
+            with col:
+                with st.container(border=True):
+                    st.markdown(f"### {titulo}")
+                    st.write(descripcion)
+    st.subheader("Cómo utilizar la plataforma")
+    st.write("Selecciona el año, la estación y el periodo en la barra lateral. Ajusta la cobertura mínima para las comparaciones y consulta las pestañas de análisis.")
+    st.subheader("Fuente y metodología")
+    st.markdown("Datos históricos de [SIMAT – RAMA](https://aire.cdmx.gob.mx/rama.php). Los valores -99 se tratan como faltantes y no se imputan mediciones.")
+    st.info("2026 contiene datos parciales. El umbral de cobertura es exploratorio y no constituye un límite ambiental.")
 
 
 # mapa ---------------
@@ -319,6 +358,8 @@ tab1, tab2, tab3, tab4 = st.tabs([
 with tab1:
 
     st.subheader("Distribución geográfica de estaciones")
+    st.write("Explora las ubicaciones de las estaciones y consulta sus concentraciones y cobertura al seleccionar un marcador. Los colores indican disponibilidad, no nivel de contaminación.")
+    indicadores_estacion()
 
     izquierda, derecha = st.columns([3, 1])
 
@@ -425,6 +466,8 @@ with tab1:
 with tab2:
 
     st.subheader("Evolución temporal de PM2.5")
+    st.write("Estudia cómo cambia la concentración de PM2.5 en el tiempo e identifica tendencias y patrones de la estación seleccionada.")
+    indicadores_estacion()
 
     frecuencia = st.radio(
         "Resolución temporal",
@@ -446,7 +489,7 @@ with tab2:
             "FechaHora"
         )[["PM2.5"]]
 
-        temporal = temporal.sort_index().asfreq("h")
+        temporal = temporal.groupby(level=0).mean().sort_index().asfreq("h")
 
         temporal = temporal.reset_index()
 
@@ -464,27 +507,44 @@ with tab2:
             columns={"FECHA": "FechaHora"}
         )
 
-    fig = px.line(
-        temporal,
-        x="FechaHora",
-        y="PM2.5",
-        color_discrete_sequence=[COLOR],
-        labels={
-            "FechaHora": "Fecha",
-            "PM2.5": "Concentración (µg/m³)"
-        }
-    )
-
-    fig.update_traces(connectgaps=False)
-
-    fig.update_layout(height=430)
-
+    temporal = temporal.sort_values("FechaHora")
+    mostrar_media = st.checkbox("Mostrar media móvil", value=True)
+    opciones = {"Horaria": [6, 12, 24, 48, 72], "Diaria": [3, 7, 14, 30], "Mensual": [2, 3, 6, 12]}
+    unidad = {"Horaria": "horas", "Diaria": "días", "Mensual": "meses"}[frecuencia]
+    ventana = st.select_slider(f"Ventana de media móvil ({unidad})", opciones[frecuencia], value=opciones[frecuencia][2 if frecuencia == "Horaria" else 1]) if mostrar_media else None
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(
+        x=temporal["FechaHora"], y=temporal["PM2.5"],
+        name="Concentración", mode="lines+markers" if frecuencia == "Mensual" else "lines",
+        line=dict(color=COLOR, width=1.7), connectgaps=False,
+        hovertemplate="%{x}<br>PM2.5: %{y:.2f} µg/m³<extra></extra>"
+    ))
+    if mostrar_media:
+        media = temporal["PM2.5"].rolling(ventana, min_periods=ventana).mean()
+        fig.add_trace(go.Scatter(x=temporal["FechaHora"], y=media,
+            name=f"Media móvil ({ventana} {unidad})", mode="lines",
+            line=dict(color="#E69F35", width=3), connectgaps=False))
+    fig.update_layout(height=490, hovermode="x unified", xaxis_title="Fecha",
+        yaxis_title="Concentración (µg/m³)", legend=dict(orientation="h", y=1.12),
+        margin=dict(l=15, r=15, t=55, b=15))
+    fig.update_xaxes(rangeslider_visible=True, showgrid=False)
     st.plotly_chart(fig, use_container_width=True)
+    st.caption("La curva turquesa muestra las concentraciones; la naranja suaviza las fluctuaciones mediante una media móvil de periodos consecutivos completos. Los huecos representan datos faltantes. Los promedios diarios y mensuales usan las mediciones disponibles.")
 
-    st.caption(
-        "Los promedios diarios y mensuales utilizan "
-        "las mediciones disponibles."
-    )
+    st.markdown("### Patrones por mes y hora")
+    patrones = datos.assign(Mes=datos["FECHA"].dt.month).pivot_table(
+        index="HORA", columns="Mes", values=estacion, aggfunc="mean")
+    patrones = patrones.reindex(columns=range(1, 13))
+    if patrones.notna().any().any():
+        fig_calor = go.Figure(go.Heatmap(z=patrones.to_numpy(),
+            x=["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"],
+            y=patrones.index, colorscale="Viridis", colorbar=dict(title="µg/m³"),
+            hoverongaps=False, hovertemplate="%{x} · Hora %{y}<br>%{z:.2f} µg/m³<extra></extra>"))
+        fig_calor.update_layout(height=380, xaxis_title="Mes", yaxis_title="Hora registrada")
+        st.plotly_chart(fig_calor, use_container_width=True)
+    else:
+        st.info("No hay mediciones disponibles para el mapa de calor.")
+    st.caption("Cada celda representa el promedio de las mediciones disponibles para un mes y una hora del día. Las celdas vacías no representan cero.")
 
     a, b = st.columns(2)
 
@@ -510,6 +570,8 @@ with tab2:
             fig_hist, use_container_width=True
         )
 
+        st.caption("El histograma muestra cuántas mediciones pertenecen a cada intervalo de concentración.")
+
     with b:
 
         st.markdown("### Comportamiento por hora del día")
@@ -533,6 +595,8 @@ with tab2:
         st.plotly_chart(
             fig_hora, use_container_width=True
         )
+
+        st.caption("El perfil horario muestra la concentración promedio para cada hora registrada del día.")
 
     st.markdown("### Evolución histórica de la estación")
 
@@ -596,6 +660,7 @@ with tab2:
 
 with tab3:
     st.subheader("Comparación espacial de PM2.5")
+    st.write("Compara las concentraciones de las estaciones durante el periodo seleccionado. Solo se incluyen estaciones que cumplen el umbral de cobertura.")
     comparacion = pd.DataFrame({
         "Estación": estaciones,
         "Promedio": datos[estaciones].mean().values,
@@ -636,6 +701,7 @@ with tab3:
             fig_comparacion,
             use_container_width=True
         )
+        st.caption("Las barras ordenan las estaciones por concentración promedio, no por cobertura.")
         seleccion = st.multiselect(
             "Estaciones para comparar distribuciones",
             comparacion["Estación"].tolist(),
@@ -661,6 +727,7 @@ with tab3:
                 fig_box,
                 use_container_width=True
             )
+            st.caption("Las cajas muestran la mediana y los cuartiles de las concentraciones; los puntos extremos pueden indicar valores atípicos.")
         st.dataframe(
             comparacion.round(2),
             use_container_width=True,
@@ -671,6 +738,7 @@ with tab3:
 
 with tab4:
     st.subheader("Disponibilidad y calidad de los registros")
+    st.write("Evalúa qué proporción de mediciones está disponible, identifica duplicados y valores negativos, y consulta la cobertura histórica. Esta sección evalúa los datos, no la calidad del aire.")
     mediciones = datos[estaciones]
     cobertura_estaciones = pd.DataFrame({
         "Estación": estaciones,
@@ -720,6 +788,7 @@ with tab4:
         fig_cobertura,
         use_container_width=True
     )
+    st.caption("La línea discontinua indica el umbral de cobertura seleccionado. Las barras muestran la disponibilidad de mediciones de cada estación.")
     st.subheader("Control de calidad histórico")
     tabla_calidad = calidad_historica(
         tuple(str(a) for a in archivos)
