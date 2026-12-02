@@ -335,7 +335,7 @@ with tab0:
     st.subheader("Contenido de la plataforma")
     secciones = [
         ("Mapa interactivo", "Localización de estaciones, concentraciones y disponibilidad de mediciones."),
-        ("Análisis temporal", "Series horarias, diarias y mensuales, medias móviles, histogramas, perfiles horarios y evolución histórica."),
+        ("Análisis temporal", "Series horarias, diarias y mensuales, histogramas, perfiles horarios y evolución histórica."),
         ("Comparación de estaciones", "Comparación de promedios y distribuciones entre estaciones con cobertura suficiente."),
         ("Calidad de datos", "Cobertura, registros faltantes, duplicados y consistencia histórica.")
     ]
@@ -507,44 +507,27 @@ with tab2:
             columns={"FECHA": "FechaHora"}
         )
 
-    temporal = temporal.sort_values("FechaHora")
-    mostrar_media = st.checkbox("Mostrar media móvil", value=True)
-    opciones = {"Horaria": [6, 12, 24, 48, 72], "Diaria": [3, 7, 14, 30], "Mensual": [2, 3, 6, 12]}
-    unidad = {"Horaria": "horas", "Diaria": "días", "Mensual": "meses"}[frecuencia]
-    ventana = st.select_slider(f"Ventana de media móvil ({unidad})", opciones[frecuencia], value=opciones[frecuencia][2 if frecuencia == "Horaria" else 1]) if mostrar_media else None
-    fig = go.Figure()
-    fig.add_trace(go.Scatter(
-        x=temporal["FechaHora"], y=temporal["PM2.5"],
-        name="Concentración", mode="lines+markers" if frecuencia == "Mensual" else "lines",
-        line=dict(color=COLOR, width=1.7), connectgaps=False,
-        hovertemplate="%{x}<br>PM2.5: %{y:.2f} µg/m³<extra></extra>"
-    ))
-    if mostrar_media:
-        media = temporal["PM2.5"].rolling(ventana, min_periods=ventana).mean()
-        fig.add_trace(go.Scatter(x=temporal["FechaHora"], y=media,
-            name=f"Media móvil ({ventana} {unidad})", mode="lines",
-            line=dict(color="#E69F35", width=3), connectgaps=False))
-    fig.update_layout(height=490, hovermode="x unified", xaxis_title="Fecha",
-        yaxis_title="Concentración (µg/m³)", legend=dict(orientation="h", y=1.12),
-        margin=dict(l=15, r=15, t=55, b=15))
-    fig.update_xaxes(rangeslider_visible=True, showgrid=False)
-    st.plotly_chart(fig, use_container_width=True)
-    st.caption("La curva turquesa muestra las concentraciones; la naranja suaviza las fluctuaciones mediante una media móvil de periodos consecutivos completos. Los huecos representan datos faltantes. Los promedios diarios y mensuales usan las mediciones disponibles.")
+    fig = px.line(
+        temporal,
+        x="FechaHora",
+        y="PM2.5",
+        color_discrete_sequence=[COLOR],
+        labels={
+            "FechaHora": "Fecha",
+            "PM2.5": "Concentración (µg/m³)"
+        }
+    )
 
-    st.markdown("### Patrones por mes y hora")
-    patrones = datos.assign(Mes=datos["FECHA"].dt.month).pivot_table(
-        index="HORA", columns="Mes", values=estacion, aggfunc="mean")
-    patrones = patrones.reindex(columns=range(1, 13))
-    if patrones.notna().any().any():
-        fig_calor = go.Figure(go.Heatmap(z=patrones.to_numpy(),
-            x=["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"],
-            y=patrones.index, colorscale="Viridis", colorbar=dict(title="µg/m³"),
-            hoverongaps=False, hovertemplate="%{x} · Hora %{y}<br>%{z:.2f} µg/m³<extra></extra>"))
-        fig_calor.update_layout(height=380, xaxis_title="Mes", yaxis_title="Hora registrada")
-        st.plotly_chart(fig_calor, use_container_width=True)
-    else:
-        st.info("No hay mediciones disponibles para el mapa de calor.")
-    st.caption("Cada celda representa el promedio de las mediciones disponibles para un mes y una hora del día. Las celdas vacías no representan cero.")
+    fig.update_traces(connectgaps=False)
+
+    fig.update_layout(height=430)
+
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.caption(
+        "Los promedios diarios y mensuales utilizan "
+        "las mediciones disponibles."
+    )
 
     a, b = st.columns(2)
 
